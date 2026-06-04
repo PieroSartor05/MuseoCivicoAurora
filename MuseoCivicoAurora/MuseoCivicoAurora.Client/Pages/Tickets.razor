@@ -1,0 +1,109 @@
+@page "/tickets"
+@inject HttpClient Http
+
+<h3>Biglietti</h3>
+
+<button @onclick="ShowForm">Nuovo Biglietto</button>
+
+@if (showForm)
+{
+    <div>
+        <input placeholder="Nome" @bind="newTicket.FirstName" />
+        <input placeholder="Cognome" @bind="newTicket.LastName" />
+        <input placeholder="Email" @bind="newTicket.Email" />
+        <input placeholder="Tipo" @bind="newTicket.Type" />
+        <input placeholder="Quantità" type="number" @bind="newTicket.Quantity" />
+        <input placeholder="Totale" type="number" step="0.01" @bind="newTicket.Total" />
+        <input placeholder="Exhibition Id (Guid, opzionale)" @bind="newTicket.ExhibitionId" />
+        <input placeholder="Tour Id (Guid, opzionale)" @bind="newTicket.TourId" />
+        <button @onclick="Save">Salva</button>
+        <button @onclick="Cancel">Annulla</button>
+    </div>
+}
+
+@if (tickets == null)
+{
+    <p>Caricamento...</p>
+}
+else if (!tickets.Any())
+{
+    <p>Nessun biglietto trovato.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nome</th>
+                <th>Cognome</th>
+                <th>Email</th>
+                <th>Tipo</th>
+                <th>Quantità</th>
+                <th>Totale</th>
+                <th>Exhibition</th>
+                <th>Tour</th>
+                <th>Creato il</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in tickets)
+            {
+                <tr>
+                    <td>@t.Id</td>
+                    <td>@t.FirstName</td>
+                    <td>@t.LastName</td>
+                    <td>@t.Email</td>
+                    <td>@t.Type</td>
+                    <td>@t.Quantity</td>
+                    <td>@t.Total.ToString("C")</td>
+                    <td>@t.ExhibitionId</td>
+                    <td>@t.TourId</td>
+                    <td>@t.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        <button @onclick="() => Delete(t.Id)">Elimina</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClassModels.Ticket>? tickets;
+    private ClassModels.Ticket newTicket = new();
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTickets();
+    }
+
+    private async Task LoadTickets()
+    {
+        tickets = await Http.GetFromJsonAsync<List<ClassModels.Ticket>>("/api/tickets") ?? new();
+    }
+
+    private void ShowForm() => showForm = true;
+
+    private void Cancel()
+    {
+        showForm = false;
+        newTicket = new();
+    }
+
+    private async Task Save()
+    {
+        await Http.PostAsJsonAsync("/api/tickets", newTicket);
+        showForm = false;
+        newTicket = new();
+        await LoadTickets();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Http.DeleteAsync($"/api/tickets/{id}");
+        await LoadTickets();
+    }
+}

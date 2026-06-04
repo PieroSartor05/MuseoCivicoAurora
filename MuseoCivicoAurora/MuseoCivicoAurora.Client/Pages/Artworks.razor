@@ -1,0 +1,97 @@
+@page "/artworks"
+@inject HttpClient Http
+
+<h3>Opere d'Arte</h3>
+
+<button @onclick="ShowForm">Nuova Opera</button>
+
+@if (showForm)
+{
+    <div>
+        <input placeholder="Titolo" @bind="newArtwork.Title" />
+        <input placeholder="Artista" @bind="newArtwork.Artist" />
+        <input placeholder="Anno (yyyy-MM-dd)" @bind="newArtwork.Year" />
+        <input placeholder="Descrizione" @bind="newArtwork.Description" />
+        <input placeholder="Tipo" @bind="newArtwork.Type" />
+        <input placeholder="URL Immagine" @bind="newArtwork.Image" />
+        <button @onclick="Save">Salva</button>
+        <button @onclick="Cancel">Annulla</button>
+    </div>
+}
+
+@if (artworks == null)
+{
+    <p>Caricamento...</p>
+}
+else if (!artworks.Any())
+{
+    <p>Nessuna opera trovata.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Titolo</th>
+                <th>Artista</th>
+                <th>Anno</th>
+                <th>Tipo</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in artworks)
+            {
+                <tr>
+                    <td>@a.Id</td>
+                    <td>@a.Title</td>
+                    <td>@a.Artist</td>
+                    <td>@a.Year</td>
+                    <td>@a.Type</td>
+                    <td>
+                        <button @onclick="() => Delete(a.Id)">Elimina</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClassModels.Artwork>? artworks;
+    private ClassModels.Artwork newArtwork = new();
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadArtworks();
+    }
+
+    private async Task LoadArtworks()
+    {
+        artworks = await Http.GetFromJsonAsync<List<ClassModels.Artwork>>("/api/artworks") ?? new();
+    }
+
+    private void ShowForm() => showForm = true;
+
+    private void Cancel()
+    {
+        showForm = false;
+        newArtwork = new();
+    }
+
+    private async Task Save()
+    {
+        await Http.PostAsJsonAsync("/api/artworks", newArtwork);
+        showForm = false;
+        newArtwork = new();
+        await LoadArtworks();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Http.DeleteAsync($"/api/artworks/{id}");
+        await LoadArtworks();
+    }
+}

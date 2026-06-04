@@ -1,0 +1,99 @@
+@page "/exhibitions"
+@inject HttpClient Http
+
+<h3>Mostre</h3>
+
+<button @onclick="ShowForm">Nuova Mostra</button>
+
+@if (showForm)
+{
+    <div>
+        <input placeholder="Titolo" @bind="newExhibition.Title" />
+        <input placeholder="Descrizione" @bind="newExhibition.Description" />
+        <input placeholder="Data Inizio (yyyy-MM-dd)" @bind="newExhibition.StartDate" />
+        <input placeholder="Data Fine (yyyy-MM-dd)" @bind="newExhibition.EndDate" />
+        <input placeholder="URL Immagine" @bind="newExhibition.Image" />
+        <input placeholder="Stato" @bind="newExhibition.Status" />
+        <button @onclick="Save">Salva</button>
+        <button @onclick="Cancel">Annulla</button>
+    </div>
+}
+
+@if (exhibitions == null)
+{
+    <p>Caricamento...</p>
+}
+else if (!exhibitions.Any())
+{
+    <p>Nessuna mostra trovata.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Titolo</th>
+                <th>Inizio</th>
+                <th>Fine</th>
+                <th>Stato</th>
+                <th>Opere</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in exhibitions)
+            {
+                <tr>
+                    <td>@e.Id</td>
+                    <td>@e.Title</td>
+                    <td>@e.StartDate.ToString("dd/MM/yyyy")</td>
+                    <td>@e.EndDate.ToString("dd/MM/yyyy")</td>
+                    <td>@e.Status</td>
+                    <td>@e.Artworks.Count</td>
+                    <td>
+                        <button @onclick="() => Delete(e.Id)">Elimina</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClassModels.Exhibition>? exhibitions;
+    private ClassModels.Exhibition newExhibition = new();
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadExhibitions();
+    }
+
+    private async Task LoadExhibitions()
+    {
+        exhibitions = await Http.GetFromJsonAsync<List<ClassModels.Exhibition>>("/api/exhibitions") ?? new();
+    }
+
+    private void ShowForm() => showForm = true;
+
+    private void Cancel()
+    {
+        showForm = false;
+        newExhibition = new();
+    }
+
+    private async Task Save()
+    {
+        await Http.PostAsJsonAsync("/api/exhibitions", newExhibition);
+        showForm = false;
+        newExhibition = new();
+        await LoadExhibitions();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Http.DeleteAsync($"/api/exhibitions/{id}");
+        await LoadExhibitions();
+    }
+}

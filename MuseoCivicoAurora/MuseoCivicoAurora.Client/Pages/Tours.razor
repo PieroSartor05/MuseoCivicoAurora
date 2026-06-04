@@ -1,0 +1,102 @@
+@page "/tours"
+@inject HttpClient Http
+
+<h3>Tour</h3>
+
+<button @onclick="ShowForm">Nuovo Tour</button>
+
+@if (showForm)
+{
+    <div>
+        <input placeholder="Titolo" @bind="newTour.Title" />
+        <input placeholder="Descrizione" @bind="newTour.Description" />
+        <input placeholder="Data e Ora (yyyy-MM-dd HH:mm)" @bind="newTour.DateTime" />
+        <input placeholder="Durata (HH:mm:ss)" @bind="newTour.Duration" />
+        <input placeholder="Guida" @bind="newTour.Guide" />
+        <input placeholder="Numero Partecipanti" type="number" @bind="newTour.ParticipantsCount" />
+        <input placeholder="Exhibition Id (Guid, opzionale)" @bind="newTour.ExhibitionId" />
+        <button @onclick="Save">Salva</button>
+        <button @onclick="Cancel">Annulla</button>
+    </div>
+}
+
+@if (tours == null)
+{
+    <p>Caricamento...</p>
+}
+else if (!tours.Any())
+{
+    <p>Nessun tour trovato.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Titolo</th>
+                <th>Data</th>
+                <th>Durata</th>
+                <th>Guida</th>
+                <th>Partecipanti</th>
+                <th>Exhibition</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in tours)
+            {
+                <tr>
+                    <td>@t.Id</td>
+                    <td>@t.Title</td>
+                    <td>@t.DateTime?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@t.Duration?.ToString()</td>
+                    <td>@t.Guide</td>
+                    <td>@t.ParticipantsCount</td>
+                    <td>@t.ExhibitionId</td>
+                    <td>
+                        <button @onclick="() => Delete(t.Id)">Elimina</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClassModels.Tour>? tours;
+    private ClassModels.Tour newTour = new();
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTours();
+    }
+
+    private async Task LoadTours()
+    {
+        tours = await Http.GetFromJsonAsync<List<ClassModels.Tour>>("/api/tours") ?? new();
+    }
+
+    private void ShowForm() => showForm = true;
+
+    private void Cancel()
+    {
+        showForm = false;
+        newTour = new();
+    }
+
+    private async Task Save()
+    {
+        await Http.PostAsJsonAsync("/api/tours", newTour);
+        showForm = false;
+        newTour = new();
+        await LoadTours();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Http.DeleteAsync($"/api/tours/{id}");
+        await LoadTours();
+    }
+}

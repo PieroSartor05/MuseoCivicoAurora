@@ -1,0 +1,103 @@
+@page "/bookings"
+@inject HttpClient Http
+
+<h3>Prenotazioni</h3>
+
+<button @onclick="ShowForm">Nuova Prenotazione</button>
+
+@if (showForm)
+{
+    <div>
+        <input placeholder="Nome" @bind="newBooking.FirstName" />
+        <input placeholder="Cognome" @bind="newBooking.LastName" />
+        <input placeholder="Email" @bind="newBooking.Email" />
+        <input placeholder="Numero Partecipanti" type="number" @bind="newBooking.ParticipantsCount" />
+        <input placeholder="Tour Id (Guid)" @bind="newBooking.TourId" />
+        <input placeholder="Stato" @bind="newBooking.Status" />
+        <button @onclick="Save">Salva</button>
+        <button @onclick="Cancel">Annulla</button>
+    </div>
+}
+
+@if (bookings == null)
+{
+    <p>Caricamento...</p>
+}
+else if (!bookings.Any())
+{
+    <p>Nessuna prenotazione trovata.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Nome</th>
+                <th>Cognome</th>
+                <th>Email</th>
+                <th>Partecipanti</th>
+                <th>Tour</th>
+                <th>Stato</th>
+                <th>Creata il</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in bookings)
+            {
+                <tr>
+                    <td>@b.Id</td>
+                    <td>@b.FirstName</td>
+                    <td>@b.LastName</td>
+                    <td>@b.Email</td>
+                    <td>@b.ParticipantsCount</td>
+                    <td>@b.TourId</td>
+                    <td>@b.Status</td>
+                    <td>@b.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        <button @onclick="() => Delete(b.Id)">Elimina</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ClassModels.Booking>? bookings;
+    private ClassModels.Booking newBooking = new();
+    private bool showForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBookings();
+    }
+
+    private async Task LoadBookings()
+    {
+        bookings = await Http.GetFromJsonAsync<List<ClassModels.Booking>>("/api/bookings") ?? new();
+    }
+
+    private void ShowForm() => showForm = true;
+
+    private void Cancel()
+    {
+        showForm = false;
+        newBooking = new();
+    }
+
+    private async Task Save()
+    {
+        await Http.PostAsJsonAsync("/api/bookings", newBooking);
+        showForm = false;
+        newBooking = new();
+        await LoadBookings();
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Http.DeleteAsync($"/api/bookings/{id}");
+        await LoadBookings();
+    }
+}
